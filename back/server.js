@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 const PORT = process.env.PORT;
 
 const DB_URL = process.env.DB_URL.replace(
-  "<db_username>>",
+  "<db_username>",
   process.env.DB_USER,
 ).replace("<db_password>", process.env.DB_PASS);
 
