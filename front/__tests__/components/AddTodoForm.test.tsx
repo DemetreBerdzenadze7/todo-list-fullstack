@@ -71,6 +71,22 @@ describe("AddTodoForm", () => {
     expect(addButton()).toHaveTextContent("Add task");
   });
 
+  it("does not erase the next task you typed while the first one was saving", async () => {
+    const request = deferred();
+    post.mockReturnValue(request.promise as never);
+    render(<AddTodoForm accessToken={TOKEN} />);
+
+    await userEvent.type(input(), "First{Enter}");
+    await userEvent.clear(input());
+    await userEvent.type(input(), "Second");
+
+    request.resolve({ data: {} });
+    await waitFor(() => expect(addButton()).toBeEnabled());
+
+    expect(post).toHaveBeenCalledWith(`${API}/todos`, { task: "First" }, AUTH_HEADERS);
+    expect(input()).toHaveValue("Second");
+  });
+
   it("shows the backend error (400 empty task) and keeps the text", async () => {
     post.mockRejectedValue(axiosError(400, { message: "Please fill the task field" }));
     render(<AddTodoForm accessToken={TOKEN} />);
