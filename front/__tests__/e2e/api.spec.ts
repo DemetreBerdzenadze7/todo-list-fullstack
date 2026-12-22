@@ -198,10 +198,22 @@ test.describe("API: todos", () => {
         headers: bearer(token),
       });
       expect(res.status(), `task: "${task}"`).toBe(400);
+      expect((await res.json()).message).toBe("Please fill the task field");
     }
 
     const list = await (await request.get(`${API}/todos`, { headers: bearer(token) })).json();
     expect(list[0].task).toBe("Keep me");
+  });
+
+  test("PATCH with only completed still works (task is optional)", async ({ request }) => {
+    const token = await getToken(request, await createUser(request));
+    const todo = await createTodo(request, token, "Toggle only");
+    const res = await request.patch(`${API}/todos/${todo._id}`, {
+      data: { completed: true },
+      headers: bearer(token),
+    });
+    expect(res.status()).toBe(200);
+    expect((await res.json()).todo).toMatchObject({ task: "Toggle only", completed: true });
   });
 
   test("DELETE 200, then 404 the second time", async ({ request }) => {

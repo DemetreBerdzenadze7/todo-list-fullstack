@@ -25,6 +25,10 @@ const createTodo = async (req, res) => {
 const updateTodo = async (req, res) => {
   const { task, completed } = req.body;
 
+  // task is optional here (toggle sends only completed), but if it is sent it can't be empty
+  if (task !== undefined && !task.trim())
+    return res.status(400).json({ message: "Please fill the task field" });
+
   const todo = await Todo.findOneAndUpdate(
     {
       _id: req.params.id,

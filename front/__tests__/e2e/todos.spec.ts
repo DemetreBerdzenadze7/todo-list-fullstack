@@ -127,7 +127,7 @@ test.describe("Todos (real browser + backend + database)", () => {
     await page.locator("li.group input").fill("");
     await page.locator("li.group input").press("Enter");
 
-    await expect(page.locator("li.group").getByText("Task title is required!")).toBeVisible();
+    await expect(page.locator("li.group").getByText("Please fill the task field")).toBeVisible();
     await expect(page.locator("li.group input")).toBeVisible();
   });
 
