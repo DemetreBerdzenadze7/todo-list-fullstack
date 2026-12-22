@@ -7,7 +7,7 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "node --env-file=.env server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "start:dev": "NODE_ENV=development node --env-file=.env --watch-path=. server.js",
     "start:prod": "NODE_ENV=production node --env-file=.env server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -19,5 +19,8 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
     "morgan": "^1.12.1"
+  },
+  "engines": {
+    "node": ">=22.9.0"
   }
 }
