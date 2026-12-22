@@ -1,26 +1,117 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Design tokens: Tailwind generates classes from these (bg-primary, text-muted, rounded-card, tablet:, desktop:...) */
+@theme {
+  /* colors: dark theme */
+  --color-background: #07070d;
+  --color-surface: #0e0e18;
+  --color-foreground: #f4f4f8;
+  --color-muted: #8b8ca7;
+  --color-border: rgb(255 255 255 / 0.09);
+  --color-primary: #7c5cff;
+  --color-primary-hover: #8f74ff;
+  --color-accent: #22d3ee;
+  --color-pink: #f472b6;
+  --color-success: #34d399;
+  --color-error: #fb7185;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* fonts */
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* font sizes */
+  --text-caption: 0.75rem;
+  --text-label: 0.875rem;
+  --text-body: 1rem;
+  --text-title: 1.875rem;
+  --text-hero: 3.5rem;
+
+  /* radius */
+  --radius-field: 0.75rem;
+  --radius-card: 1.5rem;
+
+  /* shadows / glows */
+  --shadow-card: 0 30px 80px -20px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 0 40px -8px rgb(124 92 255 / 0.65);
+  --shadow-glow-lg: 0 0 80px -10px rgb(124 92 255 / 0.55);
+
+  /* animations */
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.6s ease-out both;
+  --animate-drift: drift 18s ease-in-out infinite;
+  --animate-shine: shine 2.5s ease-in-out infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-14px);
+    }
   }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(40px, -30px) scale(1.1);
+    }
+  }
+
+  @keyframes shine {
+    0% {
+      transform: translateX(-120%) skewX(-20deg);
+    }
+    60%,
+    100% {
+      transform: translateX(220%) skewX(-20deg);
+    }
+  }
+
+  /* breakpoints: mobile = base styles, then tablet and desktop */
+  --breakpoint-tablet: 48rem;
+  --breakpoint-desktop: 64rem;
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+/* keep browser autofill dark instead of yellow/white */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-foreground);
+  -webkit-box-shadow: 0 0 0 1000px #15151f inset;
+  caret-color: var(--color-foreground);
+  transition: background-color 9999s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
