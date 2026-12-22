@@ -16,5 +16,7 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     // unit + component tests only; __tests__/e2e is for Playwright
     include: ["__tests__/**/*.test.{ts,tsx}"],
+    // fake backend address, so the tests can check the exact URL axios gets
+    env: { NEXT_PUBLIC_API_URL: "http://api.test/api" },
   },
 });
