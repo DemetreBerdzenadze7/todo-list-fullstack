@@ -119,4 +119,4 @@ Before the first E2E run, install the browser once with `npx playwright install 
 
 ## Author
 
-Demetre Berdzenadze
+**Demetre Berdzenadze**: [GitHub](https://github.com/DemetreBerdzenadze7)
