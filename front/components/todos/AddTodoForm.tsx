@@ -37,17 +37,21 @@ export default function AddTodoForm({ accessToken }: AddTodoFormProps) {
     e.preventDefault();
     setError("");
 
+    // remember what was sent: the user may type the next task while this one is saving
+    const sentTask = newTodo.task;
+
     startTransition(async () => {
       try {
         await axios.post(
           `${API}/todos`,
-          { task: newTodo.task },
+          { task: sentTask },
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
 
-        // clear the input together with the new todo appearing in the list
+        // clear the input together with the new todo appearing in the list,
+        // but only if it still holds the sent text (don't erase what was typed meanwhile)
         startTransition(() => {
-          setNewTodo({ task: "" });
+          setNewTodo((current) => (current.task === sentTask ? { task: "" } : current));
           router.refresh();
         });
       } catch (err) {
