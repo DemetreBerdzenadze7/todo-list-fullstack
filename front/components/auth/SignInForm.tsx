@@ -23,6 +23,7 @@ export default function SignInForm() {
   });
 
   const { error, setError } = useError();
+  const [loading, setLoading] = useState<boolean>(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -32,6 +33,7 @@ export default function SignInForm() {
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
       await axios.post(`${API}/users/signIn`, {
@@ -45,6 +47,7 @@ export default function SignInForm() {
         callbackUrl: "/",
       });
     } catch (err) {
+      setLoading(false);
       if (axios.isAxiosError(err) && err.response) {
         setError(err.response.data.message);
       } else {
@@ -77,7 +80,7 @@ export default function SignInForm() {
 
       <ErrorMessage message={error} />
 
-      <SubmitButton>Sign in</SubmitButton>
+      <SubmitButton loading={loading}>Sign in</SubmitButton>
     </form>
   );
 }

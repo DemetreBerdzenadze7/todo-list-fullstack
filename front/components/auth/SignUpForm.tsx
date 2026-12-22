@@ -25,6 +25,7 @@ export default function SignUpForm() {
   });
 
   const { error, setError } = useError();
+  const [loading, setLoading] = useState<boolean>(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -34,6 +35,7 @@ export default function SignUpForm() {
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
       await axios.post(`${API}/users`, {
@@ -48,6 +50,7 @@ export default function SignUpForm() {
         callbackUrl: "/",
       });
     } catch (err) {
+      setLoading(false);
       if (axios.isAxiosError(err) && err.response) {
         setError(err.response.data.message);
       } else {
@@ -89,7 +92,7 @@ export default function SignUpForm() {
 
       <ErrorMessage message={error} />
 
-      <SubmitButton>Create account</SubmitButton>
+      <SubmitButton loading={loading}>Create account</SubmitButton>
     </form>
   );
 }
