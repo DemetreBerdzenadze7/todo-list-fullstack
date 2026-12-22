@@ -7,7 +7,7 @@ import ErrorMessage from "./ErrorMessage";
 import { LockIcon, MailIcon } from "@/components/ui/icons";
 import axios from "axios";
 import { signIn } from "next-auth/react";
-import useError from "@/lib/error";
+import useError, { getErrorMessage } from "@/lib/error";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -48,11 +48,7 @@ export default function SignInForm() {
       });
     } catch (err) {
       setLoading(false);
-      if (axios.isAxiosError(err) && err.response) {
-        setError(err.response.data.message);
-      } else {
-        setError("Something went wrong, please try again!");
-      }
+      setError(getErrorMessage(err));
     }
   };
   return (
