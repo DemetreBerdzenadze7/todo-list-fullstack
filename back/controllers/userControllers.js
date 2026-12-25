@@ -1,6 +1,8 @@
 import User from "../models/userModels.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import OtpCodes from "../models/otpCodesModels.js";
+import sendEmail from "../utils/emailServices.js";
 
 const signUp = async (req, res) => {
   const { name, email, password } = req.body;
@@ -60,4 +62,73 @@ const signIn = async (req, res) => {
   res.json({ token, user: userObj, message: "Logged in successfully!" });
 };
 
-export { signUp, signIn };
+const forgotPassword = async (req, res) => {
+  const { email } = req.body;
+
+  if (!email || !email.trim())
+    return res.status(400).json({ message: "Please fill input!" });
+
+  const user = await User.findOne({ email });
+
+  if (!user) return res.status(404).json({ message: "User not found!" });
+
+  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+
+  await OtpCodes.deleteMany({ userId: user._id });
+  await OtpCodes.create({ userId: user._id, otpCode, otpExpiry });
+
+  await sendEmail(
+    email,
+    "Password Reset OTP Code",
+    `<h1>Password Reset OTP Code</h1>
+      <p>You requested a password reset. Use the following OTP code to reset your password:</p>
+      <h2 style="color: #4CAF50; font-size: 32px; letter-spacing: 5px; text-align: center;">${otpCode}</h2>
+      <p>This code will expire in 10 minutes.</p>
+      <p>If you didn't request this, please ignore this email.</p>`,
+  );
+
+  res.json({ message: "OTP sent to your email" });
+};
+
+const resetPassword = async (req, res) => {
+  const { email, otpCode, newPassword } = req.body;
+
+  if (
+    !email ||
+    !email.trim() ||
+    !otpCode ||
+    !otpCode.trim() ||
+    !newPassword ||
+    !newPassword.trim()
+  )
+    return res.status(400).json("Please fill inputs");
+
+  const user = await User.findOne({ email });
+
+  if (!user) return res.status(404).json({ message: "User not found!" });
+
+  const code = await OtpCodes.findOne({ userId: user._id });
+
+  if (!code) return res.status(404).json({ message: "OTP Code not found!" });
+
+  if (code.otpCode !== otpCode || code.otpExpiry < new Date())
+    return res.status(404).json({ message: "Invalid OTP code" });
+
+  if (newPassword.length < 6)
+    return res.status(400).json({ message: "Password min length is 6" });
+
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+  await User.findOneAndUpdate(
+    { email },
+    { password: hashedPassword },
+    { returnDocument: "after", runValidators: true },
+  );
+
+  await OtpCodes.deleteMany({ userId: user._id });
+
+  res.json({ message: "Password updated!!" });
+};
+
+export { signUp, signIn, forgotPassword, resetPassword };
