@@ -122,3 +122,12 @@ export function ClockIcon({ className = "size-5" }: IconProps) {
     </svg>
   );
 }
+
+export function KeyIcon({ className = "size-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="8" cy="16" r="4" />
+      <path d="m11 13 9-9M16 8l3 3" />
+    </svg>
+  );
+}
