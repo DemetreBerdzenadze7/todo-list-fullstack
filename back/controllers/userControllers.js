@@ -102,7 +102,7 @@ const resetPassword = async (req, res) => {
     !newPassword ||
     !newPassword.trim()
   )
-    return res.status(400).json("Please fill inputs");
+    return res.status(400).json({ message: "Please fill all inputs!" });
 
   const user = await User.findOne({ email });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
 import ErrorMessage from "./ErrorMessage";
@@ -73,6 +74,13 @@ export default function SignInForm() {
         value={user.password}
         onChange={handleChange}
       />
+
+      <Link
+        href="/forgot-password"
+        className="self-end text-label font-medium text-muted transition-colors hover:text-primary-hover"
+      >
+        Forgot password?
+      </Link>
 
       <ErrorMessage message={error} />
 
