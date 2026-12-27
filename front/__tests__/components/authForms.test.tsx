@@ -59,6 +59,32 @@ describe("SignInForm", () => {
     );
   });
 
+  it("empty form: shows an error under every field and sends no request", async () => {
+    render(<SignInForm />);
+
+    await userEvent.click(submit());
+
+    expect(await screen.findByText("Email is required!")).toBeInTheDocument();
+    expect(screen.getByText("Password is required!")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Email", "demo@test", "Please enter a valid email!"],
+    ["Password", "      ", "Password is required!"],
+  ])("%s = '%s' shows '%s' and sends no request", async (label, value, message) => {
+    render(<SignInForm />);
+
+    await fillSignIn();
+    await userEvent.clear(screen.getByLabelText(label));
+    await userEvent.type(screen.getByLabelText(label), value);
+    await userEvent.click(submit());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByLabelText(label)).toBeInvalid();
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("shows a spinner and disables the button while signing in", async () => {
     const request = deferred();
     post.mockReturnValue(request.promise as never);

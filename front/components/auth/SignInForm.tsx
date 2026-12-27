@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import Link from "next/link";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
@@ -18,21 +19,19 @@ interface User {
 }
 
 export default function SignInForm() {
-  const [user, setUser] = useState<User>({
-    email: "",
-    password: "",
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<User>({
+    defaultValues: { email: "", password: "" },
   });
 
   const { error, setError } = useError();
   const [loading, setLoading] = useState<boolean>(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setUser({ ...user, [name]: value });
-  };
-
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // runs only when all fields are valid, so a bad form never sends a request
+  const onSubmit = async (user: User) => {
     setError("");
     setLoading(true);
 
@@ -53,26 +52,33 @@ export default function SignInForm() {
     }
   };
   return (
-    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <FormField
         label="Email"
-        name="email"
         icon={<MailIcon />}
         type="email"
         placeholder="you@example.com"
         autoComplete="email"
-        value={user.email}
-        onChange={handleChange}
+        error={errors.email?.message}
+        {...register("email", {
+          required: "Email is required!",
+          pattern: {
+            value: /^\S+@\S+\.\S+$/,
+            message: "Please enter a valid email!",
+          },
+        })}
       />
       <FormField
         label="Password"
-        name="password"
         icon={<LockIcon />}
         type="password"
         placeholder="••••••"
         autoComplete="current-password"
-        value={user.password}
-        onChange={handleChange}
+        error={errors.password?.message}
+        {...register("password", {
+          required: "Password is required!",
+          validate: (value) => value.trim() !== "" || "Password is required!",
+        })}
       />
 
       <Link
