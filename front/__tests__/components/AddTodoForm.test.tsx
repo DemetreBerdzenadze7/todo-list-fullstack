@@ -87,14 +87,31 @@ describe("AddTodoForm", () => {
     expect(input()).toHaveValue("Second");
   });
 
-  it("shows the backend error (400 empty task) and keeps the text", async () => {
-    post.mockRejectedValue(axiosError(400, { message: "Please fill the task field" }));
+  it.each([
+    ["empty", "{Enter}"],
+    ["only spaces", "   {Enter}"],
+  ])("%s task shows an error and sends no request", async (_name, keys) => {
     render(<AddTodoForm accessToken={TOKEN} />);
 
-    await userEvent.type(input(), "   {Enter}");
+    await userEvent.type(input(), keys);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Please fill the task field");
-    expect(input()).toHaveValue("   ");
+    expect(input()).toBeInvalid();
+    expect(post).not.toHaveBeenCalled();
+
+    // the error disappears when you start typing a real task
+    await userEvent.type(input(), "Real task");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the backend error and keeps the text", async () => {
+    post.mockRejectedValue(axiosError(401, { message: "Token expired, please sign in again!" }));
+    render(<AddTodoForm accessToken={TOKEN} />);
+
+    await userEvent.type(input(), "Task{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Token expired, please sign in again!");
+    expect(input()).toHaveValue("Task");
     expect(refresh).not.toHaveBeenCalled();
   });
 

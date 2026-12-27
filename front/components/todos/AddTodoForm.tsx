@@ -3,7 +3,8 @@
 import { PlusIcon } from "@/components/ui/icons";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
+import { useForm } from "react-hook-form";
 import Spinner from "@/components/ui/Spinner";
 import useError, { getErrorMessage } from "@/lib/error";
 import ErrorMessage from "@/components/auth/ErrorMessage";
@@ -19,8 +20,14 @@ type AddTodoFormProps = {
 };
 
 export default function AddTodoForm({ accessToken }: AddTodoFormProps) {
-  const [newTodo, setNewTodo] = useState<NewTodo>({
-    task: "",
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    reset,
+    formState: { errors },
+  } = useForm<NewTodo>({
+    defaultValues: { task: "" },
   });
 
   const router = useRouter();
@@ -28,17 +35,9 @@ export default function AddTodoForm({ accessToken }: AddTodoFormProps) {
   // isPending stays true until the POST and router.refresh() are both done
   const [isPending, startTransition] = useTransition();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = e.target;
-    setNewTodo({ task: value });
-  };
-
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // runs only when the task is not empty, so an empty task never sends a request
+  const onSubmit = ({ task: sentTask }: NewTodo) => {
     setError("");
-
-    // remember what was sent: the user may type the next task while this one is saving
-    const sentTask = newTodo.task;
 
     startTransition(async () => {
       try {
@@ -48,35 +47,38 @@ export default function AddTodoForm({ accessToken }: AddTodoFormProps) {
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
 
-        // clear the input together with the new todo appearing in the list,
-        // but only if it still holds the sent text (don't erase what was typed meanwhile)
-        startTransition(() => {
-          setNewTodo((current) => (current.task === sentTask ? { task: "" } : current));
-          router.refresh();
-        });
+        // clear the input only if it still holds the sent text:
+        // the user may have typed the next task while this one was saving
+        if (getValues("task") === sentTask) reset();
+
+        startTransition(() => router.refresh());
       } catch (err) {
         setError(getErrorMessage(err));
       }
     });
   };
 
+  // the validation error first, otherwise the error from the backend
+  const message = errors.task?.message || error;
+
   return (
     <div>
       <form
         className="group flex items-center gap-2 rounded-card border border-border bg-white/4 p-2 transition-all focus-within:border-primary focus-within:shadow-glow"
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit(onSubmit)}
       >
         <label htmlFor="task" className="sr-only">
           New task
         </label>
         <input
           id="task"
-          name="task"
           type="text"
           placeholder="What do you need to do?"
           autoComplete="off"
-          value={newTodo.task}
-          onChange={handleChange}
+          aria-invalid={Boolean(errors.task)}
+          {...register("task", {
+            validate: (value) => value.trim() !== "" || "Please fill the task field",
+          })}
           className="h-11 min-w-0 flex-1 bg-transparent px-3 text-body text-foreground outline-none placeholder:text-muted/60"
         />
         <button
@@ -96,9 +98,9 @@ export default function AddTodoForm({ accessToken }: AddTodoFormProps) {
         </button>
       </form>
 
-      {error && (
+      {message && (
         <div className="mt-3">
-          <ErrorMessage message={error} />
+          <ErrorMessage message={message} />
         </div>
       )}
     </div>
