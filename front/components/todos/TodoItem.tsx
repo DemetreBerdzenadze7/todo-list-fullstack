@@ -73,6 +73,12 @@ export default function TodoItem({
   const [editTask, setEditTask] = useState<string>(task);
 
   const handleEdit = () => {
+    // an empty task never sends a request
+    if (!editTask.trim()) {
+      setError("Please fill the task field");
+      return;
+    }
+
     setError("");
 
     startSave(async () => {

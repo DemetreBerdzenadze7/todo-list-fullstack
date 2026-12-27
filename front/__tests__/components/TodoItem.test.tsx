@@ -256,15 +256,30 @@ describe("TodoItem: edit", () => {
     await waitFor(() => expect(screen.queryByRole("textbox")).not.toBeInTheDocument());
   });
 
-  it("on error (empty task -> 400) the input stays open with the error", async () => {
-    patch.mockRejectedValue(axiosError(400, { message: "Please fill the task field" }));
+  it.each([
+    ["empty", "{Enter}"],
+    ["only spaces", "   {Enter}"],
+  ])("%s text shows an error, sends no request and keeps the input open", async (_name, keys) => {
     renderItem();
 
     await userEvent.click(screen.getByRole("button", { name: "Edit task" }));
     await userEvent.clear(screen.getByRole("textbox"));
-    await userEvent.click(screen.getByRole("button", { name: "Save task" }));
+    await userEvent.type(screen.getByRole("textbox"), keys);
 
     expect(await screen.findByText("Please fill the task field")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("on a backend error the input stays open with the error", async () => {
+    patch.mockRejectedValue(axiosError(404, { message: "Todo not found!" }));
+    renderItem();
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit task" }));
+    await userEvent.type(screen.getByRole("textbox"), " today");
+    await userEvent.click(screen.getByRole("button", { name: "Save task" }));
+
+    expect(await screen.findByText("Todo not found!")).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
