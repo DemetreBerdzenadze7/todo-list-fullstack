@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
 import ErrorMessage from "./ErrorMessage";
@@ -18,10 +19,13 @@ interface NewPassword {
 const API = process.env.NEXT_PUBLIC_API_URL;
 
 export default function ResetPasswordForm() {
-  const [newPassowordForm, setNewPassowordForm] = useState<NewPassword>({
-    email: "",
-    otpCode: "",
-    newPassword: "",
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<NewPassword>({
+    defaultValues: { email: "", otpCode: "", newPassword: "" },
   });
 
   const router = useRouter();
@@ -29,29 +33,19 @@ export default function ResetPasswordForm() {
   const { error, setError } = useError();
   const [loading, setLoading] = useState<boolean>(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setNewPassowordForm({ ...newPassowordForm, [name]: value });
-  };
-
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // runs only when all fields are valid, so a bad form never sends a request
+  const onSubmit = async (data: NewPassword) => {
     setError("");
     setLoading(true);
 
     try {
       await axios.post(`${API}/users/reset-password`, {
-        email: newPassowordForm.email,
-        otpCode: newPassowordForm.otpCode,
-        newPassword: newPassowordForm.newPassword,
+        email: data.email,
+        otpCode: data.otpCode,
+        newPassword: data.newPassword,
       });
 
-      setNewPassowordForm({
-        email: "",
-        otpCode: "",
-        newPassword: "",
-      });
-
+      reset();
       router.push("/sign-in");
     } catch (error) {
       console.error(error);
@@ -60,35 +54,51 @@ export default function ResetPasswordForm() {
     }
   };
   return (
-    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <FormField
         label="Email"
-        name="email"
         icon={<MailIcon />}
         type="email"
-        value={newPassowordForm.email}
-        onChange={handleChange}
         placeholder="you@example.com"
         autoComplete="email"
+        error={errors.email?.message}
+        {...register("email", {
+          required: "Email is required!",
+          pattern: {
+            value: /^\S+@\S+\.\S+$/,
+            message: "Please enter a valid email!",
+          },
+        })}
       />
       <FormField
         label="Code"
-        name="otpCode"
         icon={<KeyIcon />}
         placeholder="6-digit code"
-        value={newPassowordForm.otpCode}
-        onChange={handleChange}
         autoComplete="one-time-code"
+        error={errors.otpCode?.message}
+        {...register("otpCode", {
+          required: "Code is required!",
+          pattern: {
+            value: /^\d{6}$/,
+            message: "Code must be 6 digits!",
+          },
+        })}
       />
       <FormField
         label="New password"
-        name="newPassword"
         icon={<LockIcon />}
         type="password"
-        value={newPassowordForm.newPassword}
-        onChange={handleChange}
         placeholder="At least 6 characters"
         autoComplete="new-password"
+        error={errors.newPassword?.message}
+        {...register("newPassword", {
+          required: "Password is required!",
+          minLength: {
+            value: 6,
+            message: "Password's minimum length must be 6",
+          },
+          validate: (value) => value.trim() !== "" || "Password is required!",
+        })}
       />
 
       <ErrorMessage message={error} />

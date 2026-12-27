@@ -103,6 +103,43 @@ describe("ResetPasswordForm", () => {
     });
     await waitFor(() => expect(push).toHaveBeenCalledWith("/sign-in"));
   });
+
+  it("empty form: shows an error under every field and sends no request", async () => {
+    render(<ResetPasswordForm />);
+
+    await userEvent.click(submit());
+
+    expect(await screen.findByText("Email is required!")).toBeInTheDocument();
+    expect(screen.getByText("Code is required!")).toBeInTheDocument();
+    expect(screen.getByText("Password is required!")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Email", "demo@test", "Please enter a valid email!"],
+    ["Code", "12345", "Code must be 6 digits!"],
+    ["Code", "1234567", "Code must be 6 digits!"],
+    ["Code", "12345a", "Code must be 6 digits!"],
+    ["New password", "12345", "Password's minimum length must be 6"],
+    ["New password", "      ", "Password is required!"],
+  ])("%s = '%s' shows '%s' and sends no request", async (label, value, message) => {
+    const values: Record<string, string> = {
+      Email: "demo@test.com",
+      Code: "123456",
+      "New password": "newpass1",
+      [label]: value,
+    };
+    render(<ResetPasswordForm />);
+
+    for (const name in values) {
+      await userEvent.type(screen.getByLabelText(name), values[name]);
+    }
+    await userEvent.click(submit());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByLabelText(label)).toBeInvalid();
+    expect(post).not.toHaveBeenCalled();
+  });
 });
 
 // loading and errors work the same way in both forms
