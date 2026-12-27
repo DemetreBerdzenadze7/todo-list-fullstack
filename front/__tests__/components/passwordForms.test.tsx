@@ -65,6 +65,20 @@ describe("ForgotPasswordForm", () => {
     });
     await waitFor(() => expect(push).toHaveBeenCalledWith("/reset-password"));
   });
+
+  it.each([
+    ["empty email", "{Enter}", "Email is required!"],
+    ["wrong format", "demo@test{Enter}", "Please enter a valid email!"],
+  ])("%s shows an error and sends no request", async (_name, keys, message) => {
+    render(<ForgotPasswordForm />);
+
+    await userEvent.type(screen.getByLabelText("Email"), keys);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByLabelText("Email")).toBeInvalid();
+    expect(post).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
 });
 
 describe("ResetPasswordForm", () => {

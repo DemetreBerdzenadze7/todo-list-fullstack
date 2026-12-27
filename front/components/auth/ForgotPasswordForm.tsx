@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
 import ErrorMessage from "./ErrorMessage";
@@ -11,14 +12,25 @@ import { useRouter } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
+interface ForgotPassword {
+  email: string;
+}
+
 export default function ForgotPasswordForm() {
-  const [email, setEmail] = useState<string>("");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ForgotPassword>({
+    defaultValues: { email: "" },
+  });
+
   const { error, setError } = useError();
   const [loading, setLoading] = useState<boolean>(false);
   const router = useRouter();
 
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // runs only when the email is valid, so a bad form never sends a request
+  const onSubmit = async ({ email }: ForgotPassword) => {
     setError("");
     setLoading(true);
 
@@ -32,16 +44,21 @@ export default function ForgotPasswordForm() {
     }
   };
   return (
-    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <FormField
         label="Email"
-        name="email"
         icon={<MailIcon />}
         type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
         autoComplete="email"
+        error={errors.email?.message}
+        {...register("email", {
+          required: "Email is required!",
+          pattern: {
+            value: /^\S+@\S+\.\S+$/,
+            message: "Please enter a valid email!",
+          },
+        })}
       />
 
       <ErrorMessage message={error} />
