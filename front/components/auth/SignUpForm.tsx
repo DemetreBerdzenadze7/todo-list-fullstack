@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
 import ErrorMessage from "./ErrorMessage";
@@ -18,22 +19,19 @@ interface NewUser {
 }
 
 export default function SignUpForm() {
-  const [newUser, setNewUser] = useState<NewUser>({
-    name: "",
-    email: "",
-    password: "",
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<NewUser>({
+    defaultValues: { name: "", email: "", password: "" },
   });
 
   const { error, setError } = useError();
   const [loading, setLoading] = useState<boolean>(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setNewUser({ ...newUser, [name]: value });
-  };
-
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // runs only when all fields are valid, so a bad form never sends a request
+  const onSubmit = async (newUser: NewUser) => {
     setError("");
     setLoading(true);
 
@@ -55,35 +53,48 @@ export default function SignUpForm() {
     }
   };
   return (
-    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <FormField
         label="Name"
-        name="name"
         icon={<UserIcon />}
         placeholder="Your name"
         autoComplete="name"
-        value={newUser.name}
-        onChange={handleChange}
+        error={errors.name?.message}
+        {...register("name", {
+          required: "Name is required!",
+          validate: (value) => value.trim() !== "" || "Name is required!",
+        })}
       />
       <FormField
         label="Email"
-        name="email"
         icon={<MailIcon />}
         type="email"
         placeholder="you@example.com"
         autoComplete="email"
-        value={newUser.email}
-        onChange={handleChange}
+        error={errors.email?.message}
+        {...register("email", {
+          required: "Email is required!",
+          pattern: {
+            value: /^\S+@\S+\.\S+$/,
+            message: "Please enter a valid email!",
+          },
+        })}
       />
       <FormField
         label="Password"
-        name="password"
         icon={<LockIcon />}
         type="password"
         placeholder="At least 6 characters"
         autoComplete="new-password"
-        value={newUser.password}
-        onChange={handleChange}
+        error={errors.password?.message}
+        {...register("password", {
+          required: "Password is required!",
+          minLength: {
+            value: 6,
+            message: "Password's minimum length must be 6",
+          },
+          validate: (value) => value.trim() !== "" || "Password is required!",
+        })}
       />
 
       <ErrorMessage message={error} />

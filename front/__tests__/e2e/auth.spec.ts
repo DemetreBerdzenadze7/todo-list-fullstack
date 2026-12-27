@@ -44,7 +44,7 @@ test.describe("Auth pages", () => {
     await expect(page).toHaveURL("/sign-up");
   });
 
-  test("sign up with a short password shows the backend message", async ({ page }) => {
+  test("sign up with a short password shows the error under the field", async ({ page }) => {
     await page.goto("/sign-up", { waitUntil: "networkidle" });
     await page.getByLabel("Name").fill("Tester");
     await page.getByLabel("Email").fill(newUser().email);

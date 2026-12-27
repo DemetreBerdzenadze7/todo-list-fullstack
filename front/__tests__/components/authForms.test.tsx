@@ -138,6 +138,47 @@ describe("SignUpForm", () => {
     );
   });
 
+  it("empty form: shows an error under every field and sends no request", async () => {
+    render(<SignUpForm />);
+
+    await userEvent.click(submit());
+
+    expect(await screen.findByText("Name is required!")).toBeInTheDocument();
+    expect(screen.getByText("Email is required!")).toBeInTheDocument();
+    expect(screen.getByText("Password is required!")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Name", "   ", "Name is required!"],
+    ["Email", "demo@test", "Please enter a valid email!"],
+    ["Password", "12345", "Password's minimum length must be 6"],
+    ["Password", "      ", "Password is required!"],
+  ])("%s = '%s' shows '%s' and sends no request", async (label, value, message) => {
+    render(<SignUpForm />);
+
+    await fillSignUp();
+    await userEvent.clear(screen.getByLabelText(label));
+    await userEvent.type(screen.getByLabelText(label), value);
+    await userEvent.click(submit());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByLabelText(label)).toBeInvalid();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("the field error disappears when the value is fixed", async () => {
+    render(<SignUpForm />);
+
+    await fillSignUp();
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.click(submit());
+    expect(await screen.findByText("Name is required!")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Name"), "Demo");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("disables the button while creating the account", async () => {
     const request = deferred();
     post.mockReturnValue(request.promise as never);

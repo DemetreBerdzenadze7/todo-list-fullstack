@@ -6,6 +6,10 @@ type FormFieldProps = {
   autoComplete?: string;
   value?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  // onBlur and ref come from react-hook-form's register()
+  onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
+  ref?: React.Ref<HTMLInputElement>;
+  error?: string;
   icon?: React.ReactNode;
 };
 
@@ -17,6 +21,9 @@ export default function FormField({
   autoComplete,
   value,
   onChange,
+  onBlur,
+  ref,
+  error,
   icon,
 }: FormFieldProps) {
   return (
@@ -39,11 +46,25 @@ export default function FormField({
           autoComplete={autoComplete}
           value={value}
           onChange={onChange}
-          className={`h-12 w-full rounded-field border border-border bg-white/[0.04] pr-4 text-body text-foreground transition-all outline-none placeholder:text-muted/60 hover:border-white/20 focus:border-primary focus:bg-white/[0.06] focus:shadow-glow ${
+          onBlur={onBlur}
+          ref={ref}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${name}-error` : undefined}
+          className={`h-12 w-full rounded-field border bg-white/[0.04] pr-4 text-body text-foreground transition-all outline-none placeholder:text-muted/60 focus:bg-white/[0.06] ${
             icon ? "pl-11" : "pl-4"
+          } ${
+            error
+              ? "border-error/60"
+              : "border-border hover:border-white/20 focus:border-primary focus:shadow-glow"
           }`}
         />
       </div>
+
+      {error && (
+        <p id={`${name}-error`} role="alert" className="text-caption text-error">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
