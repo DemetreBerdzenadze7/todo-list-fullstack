@@ -1,6 +1,7 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import axios from "axios";
+import { getErrorMessage } from "@/lib/getErrorMessage";
 
 const API = process.env.API_URL;
 
@@ -30,8 +31,8 @@ export const option: NextAuthOptions = {
             token,
           };
         } catch (error) {
-          console.log(error);
-          return null;
+          // the form gets this message in result.error
+          throw new Error(getErrorMessage(error));
         }
       },
     }),

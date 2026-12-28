@@ -6,8 +6,9 @@ import SignInForm from "@/components/auth/SignInForm";
 import SignUpForm from "@/components/auth/SignUpForm";
 import { API, GENERAL_ERROR, axiosError, deferred, networkError } from "../helpers";
 
-const { signIn } = vi.hoisted(() => ({ signIn: vi.fn() }));
+const { signIn, push } = vi.hoisted(() => ({ signIn: vi.fn(), push: vi.fn() }));
 vi.mock("next-auth/react", () => ({ signIn }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 vi.mock("axios", async (importOriginal) => {
   const actual = await importOriginal<typeof import("axios")>();
@@ -39,24 +40,24 @@ describe("SignInForm", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("checks the password with the backend, then signs in with next-auth", async () => {
-    post.mockResolvedValue({ data: {} });
+  it("signs in with next-auth only, without a second request to the backend", async () => {
+    signIn.mockResolvedValue({ ok: true, error: null });
     render(<SignInForm />);
 
     await fillSignIn();
     await userEvent.click(submit());
 
-    expect(post).toHaveBeenCalledWith(`${API}/users/signIn`, {
-      email: "demo@test.com",
-      password: "123456",
-    });
     await waitFor(() =>
       expect(signIn).toHaveBeenCalledWith("credentials", {
         email: "demo@test.com",
         password: "123456",
-        callbackUrl: "/",
+        redirect: false,
       }),
     );
+    expect(signIn).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(post).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("empty form: shows an error under every field and sends no request", async () => {
@@ -66,7 +67,7 @@ describe("SignInForm", () => {
 
     expect(await screen.findByText("Email is required!")).toBeInTheDocument();
     expect(screen.getByText("Password is required!")).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -82,12 +83,12 @@ describe("SignInForm", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(screen.getByLabelText(label)).toBeInvalid();
-    expect(post).not.toHaveBeenCalled();
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it("shows a spinner and disables the button while signing in", async () => {
     const request = deferred();
-    post.mockReturnValue(request.promise as never);
+    signIn.mockReturnValue(request.promise);
     render(<SignInForm />);
 
     await fillSignIn();
@@ -96,42 +97,33 @@ describe("SignInForm", () => {
     expect(submit()).toBeDisabled();
     expect(submit()).toHaveAttribute("aria-busy", "true");
     expect(submit().querySelector("svg.animate-spin")).not.toBeNull();
-    request.resolve({ data: {} });
+    request.resolve({ ok: true, error: null });
   });
 
-  it.each([
-    [400, "Password is incorrect!"],
-    [404, "User not found!"],
-  ])("shows the backend error (%i) and enables the button again", async (status, message) => {
-    post.mockRejectedValue(axiosError(status, { message }));
+  it.each(["Password is incorrect!", "User not found!", GENERAL_ERROR])(
+    "shows the error from next-auth (%s) and enables the button again",
+    async (message) => {
+      signIn.mockResolvedValue({ ok: false, error: message });
+      render(<SignInForm />);
+
+      await fillSignIn();
+      await userEvent.click(submit());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(submit()).toBeEnabled();
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("shows the general text when the request itself fails", async () => {
+    signIn.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<SignInForm />);
 
     await fillSignIn();
     await userEvent.click(submit());
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(await screen.findByRole("alert")).toHaveTextContent(GENERAL_ERROR);
     expect(submit()).toBeEnabled();
-    expect(signIn).not.toHaveBeenCalled();
-  });
-
-  it("shows the general text when the backend is down", async () => {
-    post.mockRejectedValue(networkError());
-    render(<SignInForm />);
-
-    await fillSignIn();
-    await userEvent.click(submit());
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(GENERAL_ERROR);
-  });
-
-  it("shows the general text when the answer has no message (HTML 502 page)", async () => {
-    post.mockRejectedValue(axiosError(502, "<html>Bad Gateway</html>"));
-    render(<SignInForm />);
-
-    await fillSignIn();
-    await userEvent.click(submit());
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(GENERAL_ERROR);
   });
 });
 

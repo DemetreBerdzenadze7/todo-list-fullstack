@@ -76,8 +76,8 @@ test.describe("Auth pages", () => {
 
   test("the sign in button shows a spinner while waiting", async ({ page, request }) => {
     const user = await createUser(request);
-    // make the backend answer 1 second later, so the loading state is visible
-    await page.route("**/api/users/signIn", async (route) => {
+    // make next-auth answer 1 second later, so the loading state is visible
+    await page.route("**/api/auth/callback/credentials", async (route) => {
       await new Promise((r) => setTimeout(r, 1000));
       await route.continue();
     });

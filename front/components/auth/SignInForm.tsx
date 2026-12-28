@@ -3,15 +3,13 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
 import ErrorMessage from "./ErrorMessage";
 import { LockIcon, MailIcon } from "@/components/ui/icons";
-import axios from "axios";
 import { signIn } from "next-auth/react";
 import useError, { getErrorMessage } from "@/lib/error";
-
-const API = process.env.NEXT_PUBLIC_API_URL;
 
 interface User {
   email: string;
@@ -27,6 +25,7 @@ export default function SignInForm() {
     defaultValues: { email: "", password: "" },
   });
 
+  const router = useRouter();
   const { error, setError } = useError();
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -36,16 +35,22 @@ export default function SignInForm() {
     setLoading(true);
 
     try {
-      await axios.post(`${API}/users/signIn`, {
+      // next-auth calls the backend (authorize in option.ts).
+      // redirect: false = give me the result instead of changing the page
+      const result = await signIn("credentials", {
         email: user.email,
         password: user.password,
+        redirect: false,
       });
 
-      await signIn("credentials", {
-        email: user.email,
-        password: user.password,
-        callbackUrl: "/",
-      });
+      if (result?.error) {
+        setLoading(false);
+        setError(result.error);
+        return;
+      }
+
+      // the session cookie is saved, open the home page
+      router.push("/");
     } catch (err) {
       setLoading(false);
       setError(getErrorMessage(err));
